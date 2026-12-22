@@ -26,6 +26,16 @@ button{cursor:pointer}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #qrBtn{min-height:44px;padding:6px 16px;border-radius:22px;border:1px solid var(--gold);background:var(--gold);color:#1d2320;font-weight:700;display:flex;align-items:center;gap:8px}
 #qrBtn svg{width:20px;height:20px}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+header .ghost{border-color:#5f8077;color:#f4efe4}
+header .ghost.warn{border-color:#ff8a7a;color:#ffb3a8}
+@media(max-width:640px){
+ .trk{background:none;border:0;padding:0}
+ .trk h2{margin-bottom:4px}
+ .oct{max-width:none;margin-inline:-8px;width:calc(100% + 16px)}
+ .oct text.lab{font-size:9.5px}
+ .band{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+}
 main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:24px;max-width:1240px;margin:0 auto;align-items:start}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2.4vw,24px)}
@@ -44,7 +54,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:24px;m
 .oct text{font:700 9px "Noto Sans KR",sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none;fill:var(--mute)}
 .oct text.on{fill:var(--f)}
 .oct text.mk{font-size:12px}
-.oct text.lab{font-size:11px;fill:var(--ink)}
+.oct text.lab{font-size:10.5px;fill:var(--ink)}
 .tsum{text-align:center;margin:10px 0 0;color:var(--mute)}
 .tsum b{color:var(--ink);font-size:20px}
 .grid{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,1fr) minmax(0,1fr) minmax(40px,.4fr);gap:8px 12px;align-items:center}
@@ -105,15 +115,18 @@ dialog::backdrop{background:#0009}
 <h1>엘더베일 종료 점수 계산기</h1>
 <p>게임 중 점수와 종료 점수를 넣으면 최종 점수를 바로 합산합니다.</p>
 </div>
+<div class="acts">
 <button type="button" id="qrBtn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h2v2h-2zm2 2h2v2h-2zm2-2h4v2h-2v2h-2zm-4 4h2v4h-2zm4 0h2v2h2v2h-4zm2-2h2v2h-2z"/></svg>접속 QR</button>
+<button type="button" class="ghost" id="reset">값 초기화</button>
+</div>
 </div></header>
 
 <div class="band">
 <main>
 <div>
-<section class="card" aria-label="원소 트랙">
-<div class="row"><h2>원소 트랙</h2><button type="button" class="ghost" id="reset">값 초기화</button></div>
-<svg class="oct" id="oct" viewBox="-112 -112 224 224" role="group" aria-label="원소 트랙판: 칸을 누르면 그 원소의 트랙 위치가 정해집니다"></svg>
+<section class="card trk" aria-label="원소 트랙">
+<h2>원소 트랙</h2>
+<svg class="oct" id="oct" viewBox="-103 -103 206 206" role="group" aria-label="원소 트랙판: 칸을 누르면 그 원소의 트랙 위치가 정해집니다"></svg>
 <p class="tsum">원소 트랙 합 <b id="tsum">0</b>점</p>
 </section>
 <section class="card" aria-label="원소별 입력">
@@ -156,7 +169,7 @@ dialog::backdrop{background:#0009}
 {
 const URL_='https://candydaeth.github.io/doEldervale/';
 const EL=[
- {k:'order',n:'질서',c:'#f4f2ea',f:'#1d2320'},
+ {k:'order',n:'질서',c:'#ffffff',f:'#1d2320',g:['#8f8f89','#adada7','#cbcbc5','#e6e6e1']},
  {k:'air',n:'바람',c:'#3d9ea3'},
  {k:'water',n:'물',c:'#2c78cf'},
  {k:'death',n:'어둠',c:'#4a4f59'},
@@ -204,11 +217,12 @@ function drawOct(){
    const mk=v===tv,on=v>0&&v<=tv;
    let cls='',pf='',tf='';
    if(v===0&&mk){cls='zero';tf='#fff'}
+   else if(on&&e.g){cls=mk?'on mk':'on';pf=`fill:${mk?'#ffffff':e.g[j-1]}`;tf='#1d2320'}
    else if(on){cls=mk?'on mk':'on';pf=`fill:${e.c};fill-opacity:${mk?1:.5}`;tf=mk?(e.f||'#fff'):'var(--ink)'}
    const c=pt(am,(RING[j]+RING[j+1])/2*(j?1:1.25));
    return `<path id="c-${e.k}-${v}" d="M${q.join('L')}Z" class="${cls}" style="${pf}" data-t="${e.k}" data-v="${v}" tabindex="0" role="button" aria-label="${e.n} ${v||'없음'}" aria-pressed="${mk}"></path><text x="${c[0]}" y="${c[1]}" class="${mk&&v?'mk':''}" style="${tf?'fill:'+tf:''}">${v}</text>`;
   }).join('');
-  const l=pt(am,1.17);
+  const l=pt(am,1.13);
   return `<g>${cells}<text class="lab" x="${l[0]}" y="${l[1]}">${e.n}</text></g>`;
  }).join('');
 }
