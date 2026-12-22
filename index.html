@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>엘더베일 종료 점수 계산기</title>
-<meta name="claude:search" content="보드게임 엘더베일의 거처(Dwellings of Eldervale)의 최종 점수를 계산하는 도구. 게임 중 얻은 점수를 넣고, 8개 원소 조각으로 나뉜 팔각형 트랙판에서 원소 트랙 위치(없음, 2~5)를 누르고, 원소별 거처 수와 모험 카드 수, 오브, 저장소, 예언 점수를 입력하면 총점과 내역을 보여준다. 휴대폰에서 쓰기 좋은 한 사람용 점수표이고, 접속용 QR 코드 팝업이 있다.">
+<meta name="claude:search" content="보드게임 엘더베일의 거처(Dwellings of Eldervale)의 최종 점수를 계산하는 도구. 게임 중 얻은 점수를 넣고, 8개 원소 조각으로 나뉜 팔각형 트랙판에서 원소 트랙 위치(2~5, 같은 칸을 다시 누르면 없음)를 누르고, 원소별 거처 수와 모험 카드 수, 오브, 저장소, 예언 점수를 입력하면 총점과 내역을 보여준다. 휴대폰에서 쓰기 좋은 한 사람용 점수표이고, 접속용 QR 코드 팝업이 있다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -15,6 +15,8 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 html,body,button,input,select,a,svg,path{touch-action:manipulation}
+html{-webkit-tap-highlight-color:transparent}
+.oct,.oct *{-webkit-tap-highlight-color:transparent;outline:none}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 .band{padding-block:clamp(16px,3vw,36px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
 header{background:var(--band);color:#f4efe4}
@@ -49,7 +51,6 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:24px;m
 .oct path{stroke:var(--line);stroke-width:1;stroke-linejoin:round;cursor:pointer;fill:var(--chip)}
 .oct path.on{stroke:#0003}
 .oct path.mk{stroke:#0006;stroke-width:1.6}
-.oct path.zero{fill:#7a817c;stroke:#0004}
 .oct path:focus{outline:none}
 .oct path:focus-visible{stroke:var(--gold);stroke-width:3}
 .oct text{font:700 9px "Noto Sans KR",sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none;fill:var(--mute)}
@@ -128,7 +129,7 @@ dialog::backdrop{background:#0009}
 <section class="card trk" aria-label="원소 트랙">
 <h2>원소 트랙</h2>
 <svg class="oct" id="oct" viewBox="-103 -103 206 206" role="group" aria-label="원소 트랙판: 칸을 누르면 그 원소의 트랙 위치가 정해집니다"></svg>
-<p class="tsum">원소 트랙 합 <b id="tsum">0</b>점</p>
+<p class="tsum">원소 트랙 합 <b id="tsum">0</b>점<br><small>선택한 칸을 다시 누르면 없음(0)</small></p>
 </section>
 <section class="card" aria-label="원소별 입력">
 <div class="row"><h2>거처 · 모험 카드</h2></div>
@@ -179,8 +180,8 @@ const EL=[
  {k:'fire',n:'불',c:'#d9442b'},
  {k:'light',n:'빛',c:'#ffe14d',f:'#1d2320'}
 ];
-const VALS=[0,2,3,4,5];
-const RING=[0,.25,.4375,.625,.8125,1],R=84;
+const VALS=[2,3,4,5];
+const RING=[.14,.38,.59,.8,1],R=84;
 const KEY='eldervale-endscore-v1';
 const EXTRA=[['game','게임 중 점수'],['orb','남은 오브'],['vault','저장소 점수'],['proph','예언 점수']];
 const blank=()=>({track:{},dw:{},adv:{},start:'',game:0,orb:0,vault:0,proph:0});
@@ -215,13 +216,13 @@ function drawOct(){
   const a0=i*45,a1=a0+45,am=a0+22.5,tv=p.track[e.k]||0;
   const cells=VALS.map((v,j)=>{
    const q=[pt(a0,RING[j]),pt(a1,RING[j]),pt(a1,RING[j+1]),pt(a0,RING[j+1])];
-   const mk=v===tv,on=v>0&&v<=tv;
+   const mk=v===tv,on=v<=tv;
    let cls='',pf='',tf='';
-   if(v===0&&mk){cls='zero';tf='#fff'}
-   else if(on&&e.g){cls=mk?'on mk':'on';pf=`fill:${mk?'#ffffff':e.g[j-1]}`;tf='#1d2320'}
+   if(on&&e.g){cls=mk?'on mk':'on';pf=`fill:${mk?'#ffffff':e.g[j]}`;tf='#1d2320'}
    else if(on){cls=mk?'on mk':'on';pf=`fill:${e.c};fill-opacity:${mk?1:.5}`;tf=mk?(e.f||'#fff'):'var(--ink)'}
-   const c=pt(am,(RING[j]+RING[j+1])/2*(j?1:1.25));
-   return `<path id="c-${e.k}-${v}" d="M${q.join('L')}Z" class="${cls}" style="${pf}" data-t="${e.k}" data-v="${v}" tabindex="0" role="button" aria-label="${e.n} ${v||'없음'}" aria-pressed="${mk}"></path><text x="${c[0]}" y="${c[1]}" class="${mk&&v?'mk':''}" style="${tf?'fill:'+tf:''}">${v}</text>`;
+   // 조각 중심선 위의 경계는 꼭짓점 거리의 cos(22.5°)배 → 칸 한가운데에 숫자 배치
+   const c=pt(am,(RING[j]+RING[j+1])/2*Math.cos(Math.PI/8)*(j?1:1.06));
+   return `<path id="c-${e.k}-${v}" d="M${q.join('L')}Z" class="${cls}" style="${pf}" data-t="${e.k}" data-v="${v}" tabindex="0" role="button" aria-label="${e.n} ${v}${mk?' (다시 누르면 없음)':''}" aria-pressed="${mk}"></path><text x="${c[0]}" y="${c[1]}" class="${mk?'mk':''}" style="${tf?'fill:'+tf:''}">${v}</text>`;
   }).join('');
   const l=pt(am,1.13);
   return `<g>${cells}<text class="lab" x="${l[0]}" y="${l[1]}">${e.n}</text></g>`;
@@ -237,8 +238,8 @@ function render(){
   ${stepper('adv-'+e.k,p.adv[e.k]||0,e.n+' 모험 카드 수','모험 카드 수')}
   <div class="sub" id="sub-${e.k}"></div>`).join('')+
  `<div class="sum lab">합계</div><div class="sum" id="sumDw"></div><div class="sum" id="sumAdv"></div><div class="sum sub" id="sumSub"></div>`;
- $('extra').innerHTML=EXTRA.map(([k,n])=>`<div><label for="${k}">${n}</label>${stepper(k,p[k],n)}</div>`).join('')+
- `<div><label for="start">시작 카드 원소</label><select id="start"><option value="">없음</option>${EL.map(e=>`<option value="${e.k}"${p.start===e.k?' selected':''}>${e.n}</option>`).join('')}</select></div>`;
+ $('extra').innerHTML=`<div><label for="start">시작 카드 원소</label><select id="start"><option value="">없음</option>${EL.map(e=>`<option value="${e.k}"${p.start===e.k?' selected':''}>${e.n}</option>`).join('')}</select></div>`+
+ EXTRA.map(([k,n])=>`<div><label for="${k}">${n}</label>${stepper(k,p[k],n)}</div>`).join('');
  update();
 }
 
@@ -267,7 +268,7 @@ function setField(id,val){
 let armed=false;
 const disarm=()=>{if(armed){armed=false;const b=$('reset');b.textContent='값 초기화';b.classList.remove('warn')}};
 function setTrack(k,v,focus){
- S.p.track[k]=v;S.sample=false;drawOct();update();
+ S.p.track[k]=(S.p.track[k]||0)===v?0:v;S.sample=false;drawOct();update();
  if(focus)$('c-'+k+'-'+v)?.focus();
 }
 document.addEventListener('click',e=>{
@@ -293,7 +294,7 @@ $('oct').addEventListener('keydown',e=>{
  const c=e.target.closest('[data-t]');if(!c)return;
  const k=c.dataset.t,i=VALS.indexOf(+c.dataset.v);
  if(e.key==='Enter'||e.key===' '){e.preventDefault();setTrack(k,VALS[i],true)}
- else if(e.key==='ArrowRight'||e.key==='ArrowUp'){e.preventDefault();$('c-'+k+'-'+VALS[Math.min(i+1,4)]).focus()}
+ else if(e.key==='ArrowRight'||e.key==='ArrowUp'){e.preventDefault();$('c-'+k+'-'+VALS[Math.min(i+1,VALS.length-1)]).focus()}
  else if(e.key==='ArrowLeft'||e.key==='ArrowDown'){e.preventDefault();$('c-'+k+'-'+VALS[Math.max(i-1,0)]).focus()}
 });
 document.addEventListener('focusin',e=>{if(e.target.type==='number')e.target.select?.()});
